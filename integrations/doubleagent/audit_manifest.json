@@ -1,0 +1,9 @@
+{
+  "sourceSha256": "ae5539ea49f46b49c1634d211d48368104f8dcee6972cfcb26064619dc9edf2f",
+  "upstreamCommit": "c507d72b3ad07a1ac53881c129f16397108731b7",
+  "getRouteEntries": 76,
+  "allowlisted": 45,
+  "retainingSnapshot": 31,
+  "worldOrRefsMutating": 0,
+  "note": "Regenerate with audit_routes.py. A mismatch makes all requests take a snapshot."
+}

@@ -1,0 +1,70 @@
+{
+  "configs": [
+    {
+      "config": "stock",
+      "flags": {
+        "skip_reads": false,
+        "fast_clone": false,
+        "selective_refs": false
+      },
+      "readMs": 14.3274,
+      "writeMs": 13.2244,
+      "readClassifiedRO": true,
+      "readSpeedupVsStock": 1.0,
+      "writeSpeedupVsStock": 1.0
+    },
+    {
+      "config": "skip-reads",
+      "flags": {
+        "skip_reads": true,
+        "fast_clone": false,
+        "selective_refs": false
+      },
+      "readMs": 2.0421,
+      "writeMs": 4.0265,
+      "readClassifiedRO": true,
+      "readSpeedupVsStock": 7.02,
+      "writeSpeedupVsStock": 3.28
+    },
+    {
+      "config": "fast-clone",
+      "flags": {
+        "skip_reads": false,
+        "fast_clone": true,
+        "selective_refs": false
+      },
+      "readMs": 12.8946,
+      "writeMs": 2.1447,
+      "readClassifiedRO": true,
+      "readSpeedupVsStock": 1.11,
+      "writeSpeedupVsStock": 6.17
+    },
+    {
+      "config": "selective-refs",
+      "flags": {
+        "skip_reads": false,
+        "fast_clone": false,
+        "selective_refs": true
+      },
+      "readMs": 5.1665,
+      "writeMs": 4.0524,
+      "readClassifiedRO": true,
+      "readSpeedupVsStock": 2.77,
+      "writeSpeedupVsStock": 3.26
+    },
+    {
+      "config": "all",
+      "flags": {
+        "skip_reads": true,
+        "fast_clone": true,
+        "selective_refs": true
+      },
+      "readMs": 2.0831,
+      "writeMs": 2.0845,
+      "readClassifiedRO": true,
+      "readSpeedupVsStock": 6.88,
+      "writeSpeedupVsStock": 6.34
+    }
+  ],
+  "note": "in-process store.dispatch cost, not HTTP latency"
+}
