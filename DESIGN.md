@@ -184,6 +184,8 @@ artifacts run directly. Nothing measured is CPU-bound beyond the store, which is
 
 ## Provenance
 
+The DoubleAgent workstream was narrowed after source review. Only four reviewed GET routes skip snapshots, full Git ref capture is retained, and the current results are in BENCHMARKS.md. The rest of this document describes the independent Node engine.
+
 Two independent workstreams, deliberately separated. Neither depends on the other.
 
 **A. DoubleAgent transaction-snapshot optimisation** (`integrations/doubleagent/`) — the contribution
@@ -193,7 +195,7 @@ described in `RESULTS.md` §A. Not produced by this engine.
 |---|---|
 | DoubleAgent SDK + GitHub service, server, `seed`/`reset`, tokens, locks | upstream `islo-labs/doubleagent@c507d72`, unmodified |
 | Integration point (`Service.snapshot`/`restore`, `Store.dispatch` override) | documented SDK override hooks |
-| `readonly_routes.py` allowlist | generated from `audit_routes.json` (my harness) |
+| Active read fast path | four source-reviewed templates in `service.py`; historical audit candidates in `readonly_routes.py` |
 | Route audit, safety tests, ablation, HTTP load harness | mine |
 | DoubleAgent fake CLI probe (`examples/islo/probe.mjs`) | real CLI `v1.2.2`, earlier iteration |
 

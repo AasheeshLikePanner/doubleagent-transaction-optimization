@@ -22,6 +22,8 @@ reported, not counted as passes.
 
 from __future__ import annotations
 
+import argparse
+
 import copy
 import json
 import subprocess
@@ -87,13 +89,16 @@ def concretize(template: str, repo: str, sha: str) -> str | None:
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--json", type=Path, help="Optional diagnostic report output")
+    args = parser.parse_args()
     import doubleagent.github  # noqa: F401  (registers routes)
     from doubleagent.github.fixtures import build
     from doubleagent.github.rest.registry import ROUTES
     from doubleagent_sdk import Request, Store as SDKStore
 
-    from readonly_routes import KNOWN_MUTATING, READ_ONLY_ROUTES
-    from service import FastSnapshotMixin, SnapshotSkippingStoreMixin, classify_read_only
+    from readonly_routes import KNOWN_MUTATING
+    from service import FastSnapshotMixin, SnapshotSkippingStoreMixin, classify_read_only, _REVIEWED_READS as READ_ONLY_ROUTES
 
     class AuditGitHub(FastSnapshotMixin, __import__("doubleagent.github.service", fromlist=["GitHub"]).GitHub):
         pass
@@ -254,40 +259,20 @@ def main() -> int:
             for e in out["objectWriters"]:
                 print(f"  {e['template']} +{e['added']}")
         if unlisted_serving:
-            print("\nGET ROUTES THAT SERVED 2xx BUT ARE NOT ALLOWLISTED (missed optimisation, review):")
+            print("\nGET ROUTES THAT SERVED 2xx BUT RETAIN SNAPSHOTS (conservative by design):")
             for r in unlisted_serving:
                 print(f"  {r.method} {r.template}")
         if len(unlisted) - len(unlisted_serving):
             print(f"\n{len(unlisted) - len(unlisted_serving)} GET routes keep a snapshot by design (no 2xx evidence).")
 
-    (HERE / "audit_routes.json").write_text(json.dumps(out, indent=2))
-    print(f"\nwrote {HERE / 'audit_routes.json'}")
+    if args.json:
+        args.json.write_text(json.dumps(out, indent=2))
+        print(f"wrote {args.json}")
 
-    # Record the upstream source fingerprint this evidence applies to. `service.py` refuses to
-    # treat anything as read-only unless the imported source matches it.
-    from service import _source_sha256
-
-    import subprocess as _sp
-
-    commit = ""
-    try:
-        # cwd, not HERE: this runs from the DoubleAgent checkout, which is the pinned repo.
-        commit = _sp.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True, cwd=Path.cwd()).stdout.strip()
-    except Exception:
-        pass
-    manifest = {
-        "sourceSha256": _source_sha256(),
-        "upstreamCommit": commit or None,
-        "getRouteEntries": out["summary"]["getRouteEntries"],
-        "allowlisted": out["summary"]["allowlisted"],
-        "retainingSnapshot": out["summary"]["retainingSnapshot"],
-        "worldOrRefsMutating": out["summary"]["worldOrRefsMutating"],
-        "note": "Regenerate with audit_routes.py. A mismatch makes all requests take a snapshot.",
-    }
-    (HERE / "audit_manifest.json").write_text(json.dumps(manifest, indent=2))
-    print(f"wrote {HERE / 'audit_manifest.json'} (source sha {manifest['sourceSha256'][:12]}…)")
-    if misclassified or unlisted_serving:
-        print("\nFAIL: review the findings above.")
+    # A successful sample is evidence, not authorisation for new upstream code.
+    # Never rewrite the committed source fingerprint from a dynamic audit.
+    if misclassified or (allowlisted_pairs - executed_safe):
+        print("FAIL: active fast-path route requires review")
         return 1
     return 0
 

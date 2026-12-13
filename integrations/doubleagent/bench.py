@@ -274,7 +274,7 @@ def main():
             checks["readOnlyClassification"] = (
                 is_read_only("GET", issue_path, {})
                 and not is_read_only("POST", issue_path, {})
-                and is_read_only("POST", f"/repos/{repo_name}.git/git-upload-pack", {})
+                and not is_read_only("POST", f"/repos/{repo_name}.git/git-upload-pack", {})
                 and not is_read_only("POST", f"/repos/{repo_name}.git/git-receive-pack", {})
             )
         results["phases"]["correctness"] = checks

@@ -1,4 +1,7 @@
-"""Verified read-only route allowlist for the DoubleAgent GitHub service.
+"""Historical route-audit candidates for the DoubleAgent GitHub service.
+
+The active fast path is the four-route intersection in service._REVIEWED_READS.
+A historical successful sample alone does not authorize snapshot skipping.
 
 GENERATED from `audit_routes.json`, which `audit_routes.py` produces by dispatching each real
 handler against a freshly seeded run and comparing `run.world` and the repository's git refs.

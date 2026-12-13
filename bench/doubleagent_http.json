@@ -1,10 +1,10 @@
 {
   "config": {
-    "json": "/var/folders/g4/spr98mkx1h536sczh6qnllj00000gn/T/thegitai-DuTnqn/http1.json",
-    "seconds": 3.0,
+    "json": "/home/runner/work/_temp/http.json",
+    "seconds": 5,
     "concurrency": "1",
     "issues": "1000",
-    "mixes": "read,write"
+    "mixes": "read,write,95/5,80/20"
   },
   "results": [
     {
@@ -13,38 +13,42 @@
       "concurrency": 1,
       "stock": {
         "concurrency": 1,
-        "seconds": 3.01,
-        "requests": 194,
-        "rps": 64.5,
+        "seconds": 5.01,
+        "requests": 395,
+        "rps": 78.9,
+        "successful": 395,
+        "offeredRps": 78.9,
         "errors": 0,
-        "errorRate": 0.0,
+        "errorRate": 0,
         "statuses": {
-          "200": 194
+          "200": 395
         },
         "ms": {
-          "p50": 15.505,
-          "p95": 17.685,
-          "p99": 18.92
+          "p50": 13.649,
+          "p95": 14.846,
+          "p99": 21.316
         }
       },
       "adapter": {
         "concurrency": 1,
-        "seconds": 3.0,
-        "requests": 1559,
-        "rps": 519.6,
+        "seconds": 5,
+        "requests": 1288,
+        "rps": 257.4,
+        "successful": 1288,
+        "offeredRps": 257.4,
         "errors": 0,
-        "errorRate": 0.0,
+        "errorRate": 0,
         "statuses": {
-          "200": 1559
+          "200": 1288
         },
         "ms": {
-          "p50": 2.493,
-          "p95": 2.626,
-          "p99": 2.798
+          "p50": 5.227,
+          "p95": 5.375,
+          "p99": 6.273
         }
       },
-      "rpsRatio": 8.06,
-      "p50Ratio": 6.22
+      "rpsRatio": 3.26,
+      "p50Ratio": 2.61
     },
     {
       "issues": 1000,
@@ -52,41 +56,137 @@
       "concurrency": 1,
       "stock": {
         "concurrency": 1,
-        "seconds": 3.01,
-        "requests": 188,
-        "rps": 62.4,
+        "seconds": 5.01,
+        "requests": 528,
+        "rps": 105.3,
+        "successful": 528,
+        "offeredRps": 105.3,
         "errors": 0,
-        "errorRate": 0.0,
+        "errorRate": 0,
         "statuses": {
-          "201": 188
+          "200": 528
         },
         "ms": {
-          "p50": 15.918,
-          "p95": 17.73,
-          "p99": 19.039
+          "p50": 9.049,
+          "p95": 13.718,
+          "p99": 16.318
         }
       },
       "adapter": {
         "concurrency": 1,
-        "seconds": 3.0,
-        "requests": 722,
-        "rps": 240.6,
+        "seconds": 5.01,
+        "requests": 769,
+        "rps": 153.4,
+        "successful": 769,
+        "offeredRps": 153.4,
         "errors": 0,
-        "errorRate": 0.0,
+        "errorRate": 0,
         "statuses": {
-          "201": 722
+          "200": 769
         },
         "ms": {
-          "p50": 4.077,
-          "p95": 5.723,
-          "p99": 7.561
+          "p50": 6.147,
+          "p95": 7.221,
+          "p99": 13.99
         }
       },
-      "rpsRatio": 3.86,
-      "p50Ratio": 3.9
+      "rpsRatio": 1.46,
+      "p50Ratio": 1.47
+    },
+    {
+      "issues": 1000,
+      "mix": "95/5",
+      "concurrency": 1,
+      "stock": {
+        "concurrency": 1,
+        "seconds": 5.01,
+        "requests": 355,
+        "rps": 70.9,
+        "successful": 355,
+        "offeredRps": 70.9,
+        "errors": 0,
+        "errorRate": 0,
+        "statuses": {
+          "200": 355
+        },
+        "ms": {
+          "p50": 13.817,
+          "p95": 18.949,
+          "p99": 21.634
+        }
+      },
+      "adapter": {
+        "concurrency": 1,
+        "seconds": 5,
+        "requests": 868,
+        "rps": 173.6,
+        "successful": 868,
+        "offeredRps": 173.6,
+        "errors": 0,
+        "errorRate": 0,
+        "statuses": {
+          "200": 868
+        },
+        "ms": {
+          "p50": 5.516,
+          "p95": 6.435,
+          "p99": 8.32
+        }
+      },
+      "rpsRatio": 2.45,
+      "p50Ratio": 2.5
+    },
+    {
+      "issues": 1000,
+      "mix": "80/20",
+      "concurrency": 1,
+      "stock": {
+        "concurrency": 1,
+        "seconds": 5.01,
+        "requests": 373,
+        "rps": 74.4,
+        "successful": 373,
+        "offeredRps": 74.4,
+        "errors": 0,
+        "errorRate": 0,
+        "statuses": {
+          "200": 373
+        },
+        "ms": {
+          "p50": 13.805,
+          "p95": 19.571,
+          "p99": 21.382
+        }
+      },
+      "adapter": {
+        "concurrency": 1,
+        "seconds": 5,
+        "requests": 876,
+        "rps": 175.1,
+        "successful": 876,
+        "offeredRps": 175.1,
+        "errors": 0,
+        "errorRate": 0,
+        "statuses": {
+          "200": 876
+        },
+        "ms": {
+          "p50": 5.367,
+          "p95": 6.329,
+          "p99": 12.3
+        }
+      },
+      "rpsRatio": 2.35,
+      "p50Ratio": 2.57
     }
   ],
-  "notes": [],
+  "notes": [
+    "Writes PATCH an existing issue; successful throughput requires a 2xx response with valid content."
+  ],
+  "environment": {
+    "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.43",
+    "python": "3.12.16"
+  },
   "fixture": {
     "repo": "acme/widgets",
     "hasGit": true

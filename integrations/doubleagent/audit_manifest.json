@@ -5,5 +5,5 @@
   "allowlisted": 45,
   "retainingSnapshot": 31,
   "worldOrRefsMutating": 0,
-  "note": "Regenerate with audit_routes.py. A mismatch makes all requests take a snapshot."
+  "note": "Historical audit at the pinned revision. The active read set is narrowed to four in service.py. Do not regenerate this fingerprint automatically."
 }

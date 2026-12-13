@@ -1,3 +1,7 @@
+# Research history
+
+**Historical research notes.** The broad route classification and selective Git ref capture were superseded by the independent safety review. Current implementation and numbers are in README.md, SAFETY.md and BENCHMARKS.md. Historical performance figures below are not current claims.
+
 # RESEARCH — sound incremental verification of stateful execution alternatives
 
 ## Iteration 4, 2026-12-14 — read-only transaction elimination
