@@ -1,0 +1,108 @@
+{
+  "phases": {
+    "perRequest": [
+      {
+        "issues": 1000,
+        "stock": {
+          "seedMs": 147.4495,
+          "readMs": {
+            "p50": 12.4451,
+            "p95": 15.2009,
+            "p99": 15.488
+          },
+          "writeMs": {
+            "p50": 13.1429,
+            "p95": 13.6175,
+            "p99": 13.6175
+          }
+        },
+        "adapter": {
+          "seedMs": 141.373,
+          "readMs": {
+            "p50": 0.0549,
+            "p95": 1.841,
+            "p99": 1.9207
+          },
+          "writeMs": {
+            "p50": 1.8619,
+            "p95": 1.9064,
+            "p99": 1.9064
+          }
+        },
+        "readSpeedup": 226.69,
+        "writeSpeedup": 7.06
+      },
+      {
+        "issues": 10000,
+        "stock": {
+          "seedMs": 223.3912,
+          "readMs": {
+            "p50": 53.5301,
+            "p95": 70.7096,
+            "p99": 70.9033
+          },
+          "writeMs": {
+            "p50": 53.8237,
+            "p95": 63.5485,
+            "p99": 63.5485
+          }
+        },
+        "adapter": {
+          "seedMs": 225.523,
+          "readMs": {
+            "p50": 0.2396,
+            "p95": 16.1636,
+            "p99": 29.5106
+          },
+          "writeMs": {
+            "p50": 18.3835,
+            "p95": 27.2473,
+            "p99": 27.2473
+          }
+        },
+        "readSpeedup": 223.41,
+        "writeSpeedup": 2.93
+      }
+    ],
+    "alternatives": {
+      "count": 10,
+      "runs": [
+        {
+          "label": "stock",
+          "perAlternativeMs": {
+            "p50": 191.9005,
+            "p95": 213.6127
+          }
+        },
+        {
+          "label": "adapter",
+          "perAlternativeMs": {
+            "p50": 155.6698,
+            "p95": 164.3028
+          }
+        }
+      ],
+      "speedup": 1.23
+    },
+    "correctness": {
+      "failedWriteRejected": true,
+      "failedWriteRolledBack": true,
+      "successfulWriteCommitted": true,
+      "siblingIsolated": true,
+      "parentUnchanged": true,
+      "resetInvalidatesToken": true,
+      "otherRunUnaffected": true,
+      "cloneMatchesDeepcopy": true,
+      "readOnlyClassification": true
+    }
+  },
+  "notes": [],
+  "fixture": {
+    "buildMs": 462.7,
+    "repos": 1,
+    "gitRepos": 1,
+    "issues": 3,
+    "repo": "acme/widgets"
+  },
+  "allChecked": true
+}

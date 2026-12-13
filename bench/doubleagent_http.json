@@ -1,0 +1,94 @@
+{
+  "config": {
+    "json": "/var/folders/g4/spr98mkx1h536sczh6qnllj00000gn/T/thegitai-DuTnqn/http1.json",
+    "seconds": 3.0,
+    "concurrency": "1",
+    "issues": "1000",
+    "mixes": "read,write"
+  },
+  "results": [
+    {
+      "issues": 1000,
+      "mix": "read",
+      "concurrency": 1,
+      "stock": {
+        "concurrency": 1,
+        "seconds": 3.01,
+        "requests": 194,
+        "rps": 64.5,
+        "errors": 0,
+        "errorRate": 0.0,
+        "statuses": {
+          "200": 194
+        },
+        "ms": {
+          "p50": 15.505,
+          "p95": 17.685,
+          "p99": 18.92
+        }
+      },
+      "adapter": {
+        "concurrency": 1,
+        "seconds": 3.0,
+        "requests": 1559,
+        "rps": 519.6,
+        "errors": 0,
+        "errorRate": 0.0,
+        "statuses": {
+          "200": 1559
+        },
+        "ms": {
+          "p50": 2.493,
+          "p95": 2.626,
+          "p99": 2.798
+        }
+      },
+      "rpsRatio": 8.06,
+      "p50Ratio": 6.22
+    },
+    {
+      "issues": 1000,
+      "mix": "write",
+      "concurrency": 1,
+      "stock": {
+        "concurrency": 1,
+        "seconds": 3.01,
+        "requests": 188,
+        "rps": 62.4,
+        "errors": 0,
+        "errorRate": 0.0,
+        "statuses": {
+          "201": 188
+        },
+        "ms": {
+          "p50": 15.918,
+          "p95": 17.73,
+          "p99": 19.039
+        }
+      },
+      "adapter": {
+        "concurrency": 1,
+        "seconds": 3.0,
+        "requests": 722,
+        "rps": 240.6,
+        "errors": 0,
+        "errorRate": 0.0,
+        "statuses": {
+          "201": 722
+        },
+        "ms": {
+          "p50": 4.077,
+          "p95": 5.723,
+          "p99": 7.561
+        }
+      },
+      "rpsRatio": 3.86,
+      "p50Ratio": 3.9
+    }
+  ],
+  "notes": [],
+  "fixture": {
+    "repo": "acme/widgets",
+    "hasGit": true
+  }
+}

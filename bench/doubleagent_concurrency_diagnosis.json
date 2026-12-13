@@ -1,0 +1,229 @@
+{
+  "config": {
+    "json": "/var/folders/g4/spr98mkx1h536sczh6qnllj00000gn/T/thegitai-DuTnqn/conc_diag.json",
+    "concurrency": "8,32,64",
+    "seconds": 2.0
+  },
+  "cells": [
+    {
+      "concurrency": 8,
+      "attempts": 222,
+      "ok": 221,
+      "rps": 106.9,
+      "errorRate": 0.0045,
+      "failures": {
+        "ConnectionResetError": 1
+      },
+      "p50Ms": 74.0,
+      "setup": "default",
+      "label": "stock"
+    },
+    {
+      "concurrency": 32,
+      "attempts": 543,
+      "ok": 243,
+      "rps": 106.2,
+      "errorRate": 0.5525,
+      "failures": {
+        "ConnectionResetError": 269,
+        "BrokenPipeError": 22,
+        "OSError": 9
+      },
+      "p50Ms": 299.1,
+      "setup": "default",
+      "label": "stock"
+    },
+    {
+      "concurrency": 64,
+      "attempts": 1743,
+      "ok": 270,
+      "rps": 103.6,
+      "errorRate": 0.8451,
+      "failures": {
+        "ConnectionResetError": 1410,
+        "BrokenPipeError": 24,
+        "OSError": 39
+      },
+      "p50Ms": 606.3,
+      "setup": "default",
+      "label": "stock"
+    },
+    {
+      "concurrency": 8,
+      "attempts": 8784,
+      "ok": 6606,
+      "rps": 3300.2,
+      "errorRate": 0.248,
+      "failures": {
+        "ConnectionResetError": 2172,
+        "OSError": 4,
+        "BrokenPipeError": 2
+      },
+      "p50Ms": 2.21,
+      "setup": "default",
+      "label": "adapter"
+    },
+    {
+      "concurrency": 32,
+      "attempts": 32008,
+      "ok": 1656,
+      "rps": 827.0,
+      "errorRate": 0.9483,
+      "failures": {
+        "ConnectionResetError": 30281,
+        "OSError": 51,
+        "BrokenPipeError": 20
+      },
+      "p50Ms": 8.76,
+      "setup": "default",
+      "label": "adapter"
+    },
+    {
+      "concurrency": 64,
+      "attempts": 36696,
+      "ok": 847,
+      "rps": 422.8,
+      "errorRate": 0.9769,
+      "failures": {
+        "ConnectionResetError": 35743,
+        "OSError": 82,
+        "BrokenPipeError": 24
+      },
+      "p50Ms": 17.8,
+      "setup": "default",
+      "label": "adapter"
+    },
+    {
+      "concurrency": 8,
+      "attempts": 218,
+      "ok": 218,
+      "rps": 105.2,
+      "errorRate": 0.0,
+      "failures": {},
+      "p50Ms": 75.96,
+      "setup": "backlog",
+      "label": "stock"
+    },
+    {
+      "concurrency": 32,
+      "attempts": 240,
+      "ok": 240,
+      "rps": 105.1,
+      "errorRate": 0.0,
+      "failures": {},
+      "p50Ms": 303.35,
+      "setup": "backlog",
+      "label": "stock"
+    },
+    {
+      "concurrency": 64,
+      "attempts": 266,
+      "ok": 266,
+      "rps": 102.3,
+      "errorRate": 0.0,
+      "failures": {},
+      "p50Ms": 613.28,
+      "setup": "backlog",
+      "label": "stock"
+    },
+    {
+      "concurrency": 8,
+      "attempts": 6986,
+      "ok": 6986,
+      "rps": 3490.7,
+      "errorRate": 0.0,
+      "failures": {},
+      "p50Ms": 2.26,
+      "setup": "backlog",
+      "label": "adapter"
+    },
+    {
+      "concurrency": 32,
+      "attempts": 7059,
+      "ok": 7059,
+      "rps": 3516.5,
+      "errorRate": 0.0,
+      "failures": {},
+      "p50Ms": 9.05,
+      "setup": "backlog",
+      "label": "adapter"
+    },
+    {
+      "concurrency": 64,
+      "attempts": 7022,
+      "ok": 7022,
+      "rps": 3485.0,
+      "errorRate": 0.0,
+      "failures": {},
+      "p50Ms": 18.25,
+      "setup": "backlog",
+      "label": "adapter"
+    },
+    {
+      "concurrency": 8,
+      "attempts": 215,
+      "ok": 215,
+      "rps": 104.0,
+      "errorRate": 0.0,
+      "failures": {},
+      "p50Ms": 76.6,
+      "setup": "full",
+      "label": "stock"
+    },
+    {
+      "concurrency": 32,
+      "attempts": 238,
+      "ok": 238,
+      "rps": 103.6,
+      "errorRate": 0.0,
+      "failures": {},
+      "p50Ms": 307.4,
+      "setup": "full",
+      "label": "stock"
+    },
+    {
+      "concurrency": 64,
+      "attempts": 269,
+      "ok": 269,
+      "rps": 103.4,
+      "errorRate": 0.0,
+      "failures": {},
+      "p50Ms": 617.45,
+      "setup": "full",
+      "label": "stock"
+    },
+    {
+      "concurrency": 8,
+      "attempts": 7008,
+      "ok": 7008,
+      "rps": 3500.3,
+      "errorRate": 0.0,
+      "failures": {},
+      "p50Ms": 2.25,
+      "setup": "full",
+      "label": "adapter"
+    },
+    {
+      "concurrency": 32,
+      "attempts": 7063,
+      "ok": 7063,
+      "rps": 3517.9,
+      "errorRate": 0.0,
+      "failures": {},
+      "p50Ms": 9.03,
+      "setup": "full",
+      "label": "adapter"
+    },
+    {
+      "concurrency": 64,
+      "attempts": 7043,
+      "ok": 7043,
+      "rps": 3495.8,
+      "errorRate": 0.0,
+      "failures": {},
+      "p50Ms": 18.15,
+      "setup": "full",
+      "label": "adapter"
+    }
+  ]
+}
