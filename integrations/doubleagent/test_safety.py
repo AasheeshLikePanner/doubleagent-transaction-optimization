@@ -165,17 +165,26 @@ def main() -> int:
         for index, (method, path, body) in enumerate(ops):
             srep = stock_store.dispatch(srun, ask(method, path, body))
             arep = adapter_store.dispatch(arun, ask(method, path, body))
-            if srep.status != arep.status:
-                mismatches.append(f"op{index} {method} {path}: status {srep.status} != {arep.status}")
+            if (srep.status, srep.data, srep.headers) != (arep.status, arep.data, arep.headers):
+                mismatches.append(f"op{index} {method} {path}: response mismatch")
         check("status streams agree", not mismatches, "; ".join(mismatches[:3]))
         check("final worlds agree", srun.github.world == arun.github.world,
               "world divergence after identical operation stream")
+        from doubleagent.github import git
+
+        def actual_refs(run):
+            return {name: git.refs(run.github, name) for name, r in run.github.repos.items() if "git" in r}
+
+        check("final physical Git refs agree", actual_refs(srun) == actual_refs(arun))
 
         print("\n== classification ==")
         check("GET collection is read-only", classify_read_only("GET", issues, {}))
         check("POST collection is a write", not classify_read_only("POST", issues, {}))
         check("unknown path is a write", not classify_read_only("GET", "/not/a/route", {}))
-        check("git upload-pack is read-only", classify_read_only("POST", f"/repos/{repo}.git/git-upload-pack", {"service": ["git-upload-pack"]}))
+        check("git upload-pack retains snapshot", not classify_read_only("POST", f"/{repo}.git/git-upload-pack", {"service": ["git-upload-pack"]}))
+        check("misleading POST query cannot skip snapshot", not classify_read_only("POST", issues, {"service": ["git-upload-pack"]}))
+        check("alternate host retains snapshot", not classify_read_only("GET", issues, {}, {"x-original-host": "raw.githubusercontent.com"}))
+        check("unreviewed GET retains snapshot", not classify_read_only("GET", f"/repos/{repo}/pulls", {}))
         check("git receive-pack is a write", not classify_read_only("POST", f"/repos/{repo}.git/git-receive-pack", {"service": ["git-receive-pack"]}))
         check("unknown git service is a write", not classify_read_only("POST", f"/repos/{repo}.git/x", {"service": ["other"]}))
 
@@ -228,12 +237,60 @@ def main() -> int:
             "adapter left state behind after a post-mutation failure",
         )
 
-        # M3: weaken isolation by sharing one world object between two runs.
-        shared = copy.deepcopy(world)
-        s1 = adapter_store.seed(shared)
-        adapter_store.dispatch(s1, ask("POST", issues, {"title": "shared-marker"}))
-        check("M3 isolation test is meaningful", "shared-marker" in json.dumps(s1.github.world),
-              "the marker must exist for the isolation check to mean anything")
+        # M3: deliberately share state between two previously isolated runs.
+        # The same marker-based isolation oracle must reject this mutant.
+        mleft = adapter_store.seed(copy.deepcopy(world))
+        mright = adapter_store.seed(copy.deepcopy(world))
+        mright.github.world = mleft.github.world
+        adapter_store.dispatch(mleft, ask("POST", issues, {"title": "shared-marker"}))
+        check("M3 shared-state mutant is detectable",
+              "shared-marker" in json.dumps(mright.github.world))
+
+        print("\\n== real Git ref rollback ==")
+        # This executes upstream's REST create_ref handler. The response hook
+        # observes the physical ref before throwing, proving mutation happened.
+        git_repo = next(name for name, r in world["repos"].items() if "git" in r)
+        ref_path = f"/repos/{git_repo}/git/refs"
+        marker = "refs/heads/rollback-regression"
+        observed = []
+
+        class RefFailing(AdapterGitHub):
+            def response(self, reply, request, base_url):
+                if request.headers.get("x-explode"):
+                    observed.append(reply.status)
+                    raise RuntimeError("failure after real ref creation")
+                return super().response(reply, request, base_url)
+
+        ref_store = store_for(RefFailing, AdapterStore)
+        rr = ref_store.seed(copy.deepcopy(world))
+        before_refs = actual_refs(rr)
+        before_world = copy.deepcopy(rr.github.world)
+        sha = next(value for name, value in before_refs[git_repo].items()
+                   if name.startswith("refs/heads/"))
+        # Prime routing metadata with a different operation.
+        ref_store.dispatch(rr, ask("GET", issues))
+        failure = Request("POST", ref_path, {"service": ["git-upload-pack"]},
+                          {"content-type": "application/json", "x-explode": "1"},
+                          json.dumps({"ref": marker, "sha": sha}).encode())
+        reply = ref_store.dispatch(rr, failure)
+        check("real ref creation reached response hook", observed == [201])
+        check("post-ref failure returns 500", reply.status == 500)
+        check("physical refs restored after real mutation", actual_refs(rr) == before_refs)
+        check("world restored after real ref mutation", rr.github.world == before_world)
+        success = ref_store.dispatch(rr, ask("POST", ref_path, {"ref": marker, "sha": sha}))
+        check("successful ref creation persists physically",
+              success.status == 201 and actual_refs(rr)[git_repo].get(marker) == sha)
+
+        # Fail a real deletion after the previous request was a write.
+        before_delete = actual_refs(rr)
+        before_delete_world = copy.deepcopy(rr.github.world)
+        deletion = Request("DELETE", f"{ref_path}/heads/rollback-regression", {},
+                           {"x-explode": "1"}, b"")
+        reply = ref_store.dispatch(rr, deletion)
+        check("real deletion reached response hook", observed == [201, 204])
+        check("failed deletion restores refs and world",
+              reply.status == 500 and actual_refs(rr) == before_delete
+              and rr.github.world == before_delete_world)
 
         print("\n== hardening: allowlist is tied to audited source ==")
         import service as service_module
@@ -248,7 +305,8 @@ def main() -> int:
                   not classify_read_only("GET", issues, {}),
                   "a changed handler set must conservatively snapshot")
             check("drifted source keeps writes snapshotting",
-                  not classify_read_only("POST", issues, {}))
+                  not classify_read_only("POST", issues, {"service": ["git-upload-pack"]}))
+            check("drifted source uses stock snapshot", store.service.snapshot(run) == GitHub.snapshot(store.service, run))
         finally:
             service_module.revision_verified = original
         check("restored gate classifies again", classify_read_only("GET", issues, {}))
@@ -289,6 +347,17 @@ def main() -> int:
         # A non-JSON value must also defer to deepcopy rather than be mangled.
         exotic = {"set": {1, 2}, "bytes": b"x"}
         check("exotic values defer to deepcopy", clone_world(exotic) == copy.deepcopy(exotic))
+        class MutableKey:
+            pass
+        key = MutableKey()
+        mixed = {key: [key]}
+        copied = clone_world(mixed)
+        copied_key = next(iter(copied))
+        check("non-string keys preserve deepcopy alias semantics", copied_key is not key and copied[copied_key][0] is copied_key)
+        cycle = []
+        cycle.append(cycle)
+        copied_cycle = clone_world(cycle)
+        check("cycles defer to deepcopy", copied_cycle[0] is copied_cycle)
 
     print(f"\n{CHECKS} checks, {len(FAILURES)} failed")
     if FAILURES:
