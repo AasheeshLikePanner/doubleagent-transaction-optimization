@@ -83,12 +83,7 @@ _local = threading.local()
 
 
 def http(method, url, body=None, headers=None, timeout=30):
-    """One HTTP request over a per-thread keep-alive connection.
-
-    Connection reuse matters here: a fresh TCP connection per request exhausts ephemeral ports at
-    modest concurrency and shows up as client-side errors that have nothing to do with the server.
-    Each worker thread owns one connection, so the measurement reflects the service.
-    """
+    """One HTTP request using a per-thread client. Upstream may close the TCP connection."""
     import http.client
     from urllib.parse import urlsplit
 
@@ -130,13 +125,15 @@ def run_workload(base_url, token, control, repo, issues_path, mix, concurrency, 
     from doubleagent_sdk.server import CONTROL_HEADER, RUN_HEADER
 
     status, data, _ = http("POST", f"{base_url}/_doubleagent/seed", seed_world, {CONTROL_HEADER: control})
-    if status >= 300:
+    if not 200 <= status < 300:
         raise SystemExit(f"seed failed: {status} {data[:200]!r}")
     seeded = json.loads(data)
     run_token = seeded["run_token"]
     run_id = seeded["run_id"]
 
     headers = {RUN_HEADER: run_token}
+    issue_ids = sorted(int(k) for k in seed_world["repos"][repo]["issues"])
+    target = issue_ids[0]
     latencies: list[float] = []
     statuses: dict[int, int] = {}
     lock = threading.Lock()
@@ -147,21 +144,27 @@ def run_workload(base_url, token, control, repo, issues_path, mix, concurrency, 
         counter = worker_id
         while time.perf_counter() < stop_at:
             counter += 1
-            if mix == "read":
-                path = f"{issues_path}" if counter % 3 else f"{issues_path}/{1 + (counter % max(1, len(seed_world['repos'][repo].get('issues') or {})))}"
-                code, _, elapsed = http("GET", f"{base_url}/api/v3{path}", headers=headers)
-            elif mix == "95/5":
-                if counter % 20 == 0:
-                    code, _, elapsed = http("POST", f"{base_url}/api/v3{issues_path}", {"title": f"w{worker_id}-{counter}"}, headers)
-                else:
-                    code, _, elapsed = http("GET", f"{base_url}/api/v3{issues_path}", headers=headers)
-            elif mix == "80/20":
-                if counter % 5 == 0:
-                    code, _, elapsed = http("POST", f"{base_url}/api/v3{issues_path}", {"title": f"w{worker_id}-{counter}"}, headers)
-                else:
-                    code, _, elapsed = http("GET", f"{base_url}/api/v3{issues_path}", headers=headers)
-            else:  # write
-                code, _, elapsed = http("POST", f"{base_url}/api/v3{issues_path}", {"title": f"w{worker_id}-{counter}"}, headers)
+            write = (mix == "write" or (mix == "95/5" and counter % 20 == 0)
+                     or (mix == "80/20" and counter % 5 == 0))
+            if write:
+                # Keep the number of records fixed in both columns.
+                path = f"{issues_path}/{target}"
+                title = f"w{worker_id}-{counter}"
+                code, data, elapsed = http("PATCH", f"{base_url}/api/v3{path}", {"title": title}, headers)
+            else:
+                path = issues_path if mix != "read" or counter % 3 else f"{issues_path}/{issue_ids[counter % len(issue_ids)]}"
+                code, data, elapsed = http("GET", f"{base_url}/api/v3{path}", headers=headers)
+            if 200 <= code < 300:
+                try:
+                    value = json.loads(data)
+                    valid = (isinstance(value, dict) and value.get("title") == title
+                             and value.get("number") == target) if write else (
+                             isinstance(value, list) if path == issues_path else
+                             isinstance(value, dict) and value.get("number") == int(path.rsplit("/", 1)[-1]))
+                    if not valid:
+                        code = -1
+                except (ValueError, TypeError):
+                    code = -1
             local_lat.append(elapsed)
             local_status[code] = local_status.get(code, 0) + 1
         with lock:
@@ -177,15 +180,19 @@ def run_workload(base_url, token, control, repo, issues_path, mix, concurrency, 
         t.join()
     elapsed = time.perf_counter() - started
 
-    http("POST", f"{base_url}/_doubleagent/reset", {"run_id": run_id}, {CONTROL_HEADER: control})
+    reset_status, _, _ = http("POST", f"{base_url}/_doubleagent/reset", {"run_id": run_id}, {CONTROL_HEADER: control})
+    if not 200 <= reset_status < 300:
+        raise RuntimeError(f"reset failed: {reset_status}")
 
     total = len(latencies)
-    errors = sum(v for k, v in statuses.items() if k == 0 or k >= 400)
+    errors = sum(v for k, v in statuses.items() if not 200 <= k < 300)
     return {
         "concurrency": concurrency,
         "seconds": round(elapsed, 2),
         "requests": total,
-        "rps": round(total / elapsed, 1),
+        "rps": round((total - errors) / elapsed, 1),
+        "successful": total - errors,
+        "offeredRps": round(total / elapsed, 1),
         "errors": errors,
         "errorRate": round(errors / total, 4) if total else None,
         "statuses": {str(k): v for k, v in sorted(statuses.items())},
@@ -215,7 +222,9 @@ def main():
     class AdapterStore(SnapshotSkippingStoreMixin, SDKStore):
         pass
 
-    out = {"config": vars(args), "results": [], "notes": []}
+    import platform
+    out = {"config": vars(args), "results": [], "notes": ["Writes PATCH an existing issue; successful throughput requires a 2xx response with valid content."],
+           "environment": {"platform": platform.platform(), "python": platform.python_version()}}
 
     with tempfile.TemporaryDirectory(prefix="bc-http-") as tmp:
         root = Path(tmp)

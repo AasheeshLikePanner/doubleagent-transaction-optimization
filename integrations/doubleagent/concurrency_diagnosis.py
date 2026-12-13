@@ -60,9 +60,22 @@ def run_cell(port, token, issues, concurrency, seconds, keep_alive):
                 start = time.perf_counter()
                 conn.request("GET", f"/api/v3{issues}", headers={RUN_HEADER: token})
                 r = conn.getresponse()
-                r.read()
-                local_ok += 1
-                local_lat.append((time.perf_counter() - start) * 1000)
+                data = r.read()
+                elapsed = (time.perf_counter() - start) * 1000
+                if r.status != 200:
+                    key = f"HTTP {r.status}"
+                    local_fail[key] = local_fail.get(key, 0) + 1
+                else:
+                    try:
+                        body = json.loads(data)
+                        valid = isinstance(body, list) and all(isinstance(item, dict) and "number" in item for item in body)
+                    except (ValueError, TypeError):
+                        valid = False
+                    if valid:
+                        local_ok += 1
+                        local_lat.append(elapsed)
+                    else:
+                        local_fail["invalid response"] = local_fail.get("invalid response", 0) + 1
                 if not keep_alive:
                     conn.close()
                     conn = None
@@ -105,6 +118,7 @@ def main():
     ap.add_argument("--json", default=None)
     ap.add_argument("--concurrency", default="8,32,64")
     ap.add_argument("--seconds", type=float, default=2.0)
+    ap.add_argument("--issues", type=int, default=1000)
     args = ap.parse_args()
 
     import doubleagent.github  # noqa: F401
@@ -124,7 +138,8 @@ def main():
     class BigBacklog(Server):
         request_queue_size = 256
 
-    out = {"config": vars(args), "cells": []}
+    import platform
+    out = {"config": vars(args), "cells": [], "environment": {"platform": platform.platform(), "python": platform.python_version()}}
 
     original_protocol = Handler.protocol_version
 
@@ -134,6 +149,8 @@ def main():
         fixture = build(root / "build")
         repo = next(n for n, r in fixture["repos"].items() if r.get("issues") is not None)
         issues = f"/repos/{repo}/issues"
+        from http_load import scale_world
+        fixture = scale_world(fixture, args.issues, repo)
 
         setups = [
             ("default", Server, "HTTP/1.0", False),
@@ -157,6 +174,8 @@ def main():
                              headers={CONTROL_HEADER: "diag", "content-type": "application/json"})
                 seeded = json.loads(conn.getresponse().read())
                 conn.close()
+                if "run_token" not in seeded:
+                    raise RuntimeError(f"seed failed: {seeded}")
 
                 for conc in [int(x) for x in args.concurrency.split(",")]:
                     cell = run_cell(port, seeded["run_token"], issues, conc, args.seconds, keep_alive)

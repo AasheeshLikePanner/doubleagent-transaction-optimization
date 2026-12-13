@@ -82,7 +82,7 @@ def main() -> int:
         # (1) rejected write: invalid body must not change the world
         before = copy.deepcopy(run.github.world)
         reply = store.dispatch(run, ask("POST", issues, {}))
-        check("rejected write keeps world", run.github.world == before, f"status={reply.status}")
+        check("rejected write keeps world", reply.status >= 400 and run.github.world == before, f"status={reply.status}")
 
         # (2) successful write commits
         count = len(run.github.world["repos"][repo]["issues"])
@@ -167,7 +167,7 @@ def main() -> int:
             arep = adapter_store.dispatch(arun, ask(method, path, body))
             if (srep.status, srep.data, srep.headers) != (arep.status, arep.data, arep.headers):
                 mismatches.append(f"op{index} {method} {path}: response mismatch")
-        check("status streams agree", not mismatches, "; ".join(mismatches[:3]))
+        check("response streams agree", not mismatches, "; ".join(mismatches[:3]))
         check("final worlds agree", srun.github.world == arun.github.world,
               "world divergence after identical operation stream")
         from doubleagent.github import git
@@ -246,7 +246,7 @@ def main() -> int:
         check("M3 shared-state mutant is detectable",
               "shared-marker" in json.dumps(mright.github.world))
 
-        print("\\n== real Git ref rollback ==")
+        print("\n== real Git ref rollback ==")
         # This executes upstream's REST create_ref handler. The response hook
         # observes the physical ref before throwing, proving mutation happened.
         git_repo = next(name for name, r in world["repos"].items() if "git" in r)

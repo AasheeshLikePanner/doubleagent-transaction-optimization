@@ -21,15 +21,24 @@ jobs:
         run: |
           cd "$RUNNER_TEMP/doubleagent/services/github"
           uv run --python 3.12 python "$GITHUB_WORKSPACE/integrations/doubleagent/test_safety.py"
-      - name: HTTP smoke benchmark
+      - name: HTTP benchmark
         run: |
           cd "$RUNNER_TEMP/doubleagent/services/github"
-          uv run --python 3.12 python "$GITHUB_WORKSPACE/integrations/doubleagent/http_load.py" --issues 1000 --mixes read,write --concurrency 1 --seconds 3 --json "$RUNNER_TEMP/http.json"
+          uv run --python 3.12 python "$GITHUB_WORKSPACE/integrations/doubleagent/http_load.py" --issues 1000 --mixes read,write,95/5,80/20 --concurrency 1 --seconds 5 --json "$RUNNER_TEMP/http.json"
           python -c 'import json,sys; d=json.load(open(sys.argv[1])); assert all(not r[k]["errors"] for r in d["results"] for k in ("stock","adapter")); print(json.dumps(d, indent=2))' "$RUNNER_TEMP/http.json"
+      - name: Ablation and concurrency
+        run: |
+          cd "$RUNNER_TEMP/doubleagent/services/github"
+          uv run --python 3.12 python "$GITHUB_WORKSPACE/integrations/doubleagent/ablation.py" --json "$RUNNER_TEMP/ablation.json"
+          uv run --python 3.12 python "$GITHUB_WORKSPACE/integrations/doubleagent/concurrency_diagnosis.py" --issues 1000 --concurrency 8,32,64 --seconds 2 --json "$RUNNER_TEMP/concurrency.json"
+          cat "$RUNNER_TEMP/ablation.json" "$RUNNER_TEMP/concurrency.json"
       - uses: actions/upload-artifact@v4
         with:
           name: http-results
-          path: ${{ runner.temp }}/http.json
+          path: |
+            ${{ runner.temp }}/http.json
+            ${{ runner.temp }}/ablation.json
+            ${{ runner.temp }}/concurrency.json
   node:
     runs-on: ubuntu-latest
     steps:
