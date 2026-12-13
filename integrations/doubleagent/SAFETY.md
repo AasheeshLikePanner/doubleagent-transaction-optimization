@@ -8,7 +8,7 @@ Stock DoubleAgent takes a world and Git-ref snapshot inside the run lock. It res
 
 The store classifies a request, then delegates to upstream `Store.dispatch`. A ContextVar carries the service/run identity to the first snapshot call. The policy is consumed there and reset in a finally block. No shared mutable read-only flag is placed on a run or service. The sentinel for an omitted snapshot is recognized by restore; all other restores delegate to upstream.
 
-The four reviewed GET routes are repository metadata, issue list, individual issue and label list. The classifier uses the upstream REST matcher, excludes Git transport paths, alternate hosts, request bodies and Git-service queries, and requires the committed upstream source fingerprint. The bounded cache has 8,192 entries. Unknown routes use snapshots. The source fingerprint is checked once per process; installed code is assumed immutable for that process.
+The four reviewed GET routes are repository metadata, issue list, individual issue and label list. The classifier uses the upstream REST matcher, excludes Git transport paths, alternate hosts, request bodies and Git-service queries, and requires the committed upstream source fingerprint. The bounded cache has 8,192 entries and accepts only paths of at most 1,024 characters. Longer paths retain stock snapshots without entering the cache. Unknown routes use snapshots. The source fingerprint is checked once per process; installed code is assumed immutable for that process.
 
 The historical 76-route fixture audit is supporting evidence, not an authorization to widen this set. Its 45 candidates are not the active policy.
 
@@ -29,3 +29,5 @@ Every Git-backed repository's refs are captured. The world clone handles exact d
 A response can arrive late and contain an earlier valid state. A transport failure after commit does not undo it. Retrying a non-idempotent POST may duplicate an effect. This is unchanged upstream behavior, not an ordering or exactly-once guarantee.
 
 The tests do not establish safety for every possible seed shape, query, custom handler or external effect. The optimization is intentionally scoped to the audited service revision and reviewed routes.
+
+The local multi-run HTTP stress test uses 128 clients across 16 independently seeded runs. It checks each successful write with a fresh GET, reconciles all created issue titles after the workload, rejects old credentials after concurrent reset/reseed, and confirms the run/token tables are empty after cleanup. Thirty-two distinct oversized HTTP paths must not enter the cache; removing the length guard reproduced a failing test. See [raw local results](../../bench/doubleagent_live_stress_local.json).

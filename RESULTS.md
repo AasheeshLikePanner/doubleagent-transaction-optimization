@@ -14,3 +14,5 @@ The adapter retains stock transaction dispatch and selects a request-local snaps
 The previous broad read classification and selective-ref optimization were unsafe and withdrawn; their performance figures are historical. The Node engine is independent and did not produce these results.
 
 Remaining limitations: narrow read route set, existing seed and lock costs, short local benchmark duration, no exhaustive handler-input fuzzing, no new ordering or exactly-once guarantee. The adapter preserves tested stock semantics; these experiments are not a production correctness proof.
+
+A subsequent independent Linux/Python 3.13.5 local run verified all 51 safety checks, five concurrency tests and live HTTP reliability. The multi-run stress test passed on both implementations with 128 clients, 16 isolated runs, 768 committed writes, 384 intentional rollbacks and 32 stale-token rejections per implementation. An oversized-path cache regression was reproduced without the fix, then verified over actual HTTP after the fix. See `bench/doubleagent_live_stress_local.json`.

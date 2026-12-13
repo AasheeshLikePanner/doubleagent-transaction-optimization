@@ -134,7 +134,8 @@ def _allowlisted(method: str, path: str) -> bool:
 def classify_read_only(method: str, path: str, query: dict | None = None,
                        headers: dict | None = None) -> bool:
     """Classify only the actual audited REST surface; no POST exception."""
-    if method != "GET" or not revision_verified():
+    # Bound retained path bytes as well as cache entries. Long paths use stock rollback.
+    if method != "GET" or len(path) > 1024 or not revision_verified():
         return False
     # Upstream selects the Git transport surface before stripping /api/v3.
     if re.match(r"^/[^/]+/[^/]+\.git/", path):

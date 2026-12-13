@@ -1,12 +1,12 @@
 # DoubleAgent transaction optimization
 
-DoubleAgent's GitHub fake takes a rollback snapshot before every request. That means copying the entire world and running `git for-each-ref` for each Git-backed repo, even for a request that only reads an issue.
-
-This adapter skips that work for four reviewed GET routes and uses a cheaper world copy for ordinary JSON trees. It keeps DoubleAgent's own transaction dispatch, run lock and rollback logic.
+DoubleAgent's GitHub fake copies the entire world and captures Git refs before every request, including reads.
+I removed that work for four reviewed GET routes and made the world copy cheaper for ordinary JSON trees.
+The adapter uses DoubleAgent's existing transaction, lock and rollback code. Unknown routes and unverified upstream versions retain the stock snapshot.
 
 ## Results
 
-Real HTTP requests against upstream `c507d72`, with 1,000 added issues in a Git-backed world. Five-second runs, one client, Linux x86-64, no observed errors.
+Real HTTP on Linux, pinned DoubleAgent `c507d72`, 1,000 added issues, one client, five-second runs. No observed errors.
 
 | Workload | Stock req/s | Adapter req/s | Throughput | p50 stock → adapter |
 |---|---:|---:|---:|---:|
@@ -15,37 +15,19 @@ Real HTTP requests against upstream `c507d72`, with 1,000 added issues in a Git-
 | 95/5 read/write | 81.5 | 226.3 | 2.78× | 12.04 → 4.17 ms |
 | 80/20 read/write | 91.3 | 225.0 | 2.46× | 11.13 → 4.08 ms |
 
-At 64 clients sharing one run, throughput went from 86.7 to 232.1 reads/sec with backlog 256 on both servers. The run lock is unchanged.
+64 clients sharing one run: 86.7 → 232.1 reads/sec with the same backlog (256). The run lock is unchanged.
 
-[Raw results](bench/doubleagent_http.json) · [Benchmarks](BENCHMARKS.md) · [CI run](https://github.com/AasheeshLikePanner/doubleagent-transaction-optimization/actions/runs/49162692493)
+[Raw benchmark results](bench/doubleagent_http.json) · [Benchmark notes](BENCHMARKS.md) · [CI run](https://github.com/AasheeshLikePanner/doubleagent-transaction-optimization/actions/runs/49162692493)
 
-## How it works
+## Reliability
 
-```text
-request -> stock dispatch -> snapshot -> handler -> response
-                               |
-                               +-- reviewed GET: no snapshot
-                               +-- other requests: world copy + all Git refs
-```
+I ran the same workloads against stock and the adapter over real HTTP. In a separate local stress test, 128 clients across 16 runs attempted 1,152 writes per implementation: 768 committed, 384 injected failures rolled back, 32 stale-token requests rejected, and no observed cross-run leaks. The worker phase took 15.294s stock and 10.405s with the adapter (seed, final verification and cleanup excluded).
 
-The snapshot policy belongs to one request, not a shared flag on the service. It is cleared even when dispatch fails. Only repository metadata, issue lists, individual issues and label lists can skip snapshots. Unknown routes, other HTTP methods and upstream source mismatches keep the full snapshot.
+The live tests also cover out-of-order replies, lost responses after commit, real Git ref rollback and resets during an active transaction. Oversized request paths fall back to stock snapshots rather than growing the route cache. Retrying a non-idempotent POST can still duplicate a committed operation, as in stock.
 
-The clone falls back to `deepcopy` for shared containers, cycles and non-JSON objects.
+[Local stress results](bench/doubleagent_live_stress_local.json) · [Safety boundary](integrations/doubleagent/SAFETY.md)
 
-## Testing
-
-Tests run against the real upstream package and HTTP server, not a substitute implementation.
-
-- Failed Git ref creation and deletion restore physical refs and world state.
-- Eight HTTP workers commit 32 writes and reject 16 injected failures without leaking state into a sibling run.
-- Delayed read responses, lost responses after commit, reset races and stale tokens match stock behavior.
-- 51 integration checks, five concurrency tests and the live HTTP reliability suite pass.
-
-A lost response does not undo a committed write. Retrying a POST may duplicate it, just as in stock DoubleAgent. This is not an exactly-once protocol.
-
-[Live HTTP test](integrations/doubleagent/test_http_reliability.py) · [Safety notes](integrations/doubleagent/SAFETY.md)
-
-## Run locally
+## Run it
 
 ```bash
 git clone https://github.com/islo-labs/doubleagent.git
@@ -54,9 +36,8 @@ git clone https://github.com/AasheeshLikePanner/doubleagent-transaction-optimiza
 ADAPTER="$(pwd)/doubleagent-transaction-optimization/integrations/doubleagent"
 cd doubleagent/services/github
 uv run --python 3.12 python "$ADAPTER/test_http_reliability.py"
+uv run --python 3.12 python "$ADAPTER/live_stress.py" --runs 16 --workers 8 --rounds 9
 uv run --python 3.12 python "$ADAPTER/http_load.py" --issues 1000 --mixes read,write,95/5,80/20 --concurrency 1 --seconds 5
 ```
 
-More reproduction commands and raw artifacts are in [BENCHMARKS.md](BENCHMARKS.md). The independent Node engine in `src/` is separate and not needed for this optimization.
-
-MIT for the original code here. No upstream code is vendored; see [third-party notices](THIRD_PARTY_NOTICES.md).
+The Node engine in `src/` is separate and is not used by this optimization. MIT for original code; [third-party notices](THIRD_PARTY_NOTICES.md).

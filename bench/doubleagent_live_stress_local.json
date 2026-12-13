@@ -1,0 +1,33 @@
+{
+  "upstream": "c507d72b3ad07a1ac53881c129f16397108731b7",
+  "baseProject": "adfb499f3202f017e8bb746491846d00454eaf56",
+  "environment": {
+    "platform": "Linux x86-64",
+    "python": "3.13.5",
+    "backlog": 256
+  },
+  "command": "python integrations/doubleagent/live_stress.py --runs 16 --workers 8 --rounds 9",
+  "notes": "Worker-phase timing only; seed, final verification and cleanup excluded. Local source included the 1024-character cache guard.",
+  "stock": {
+    "runs": 16,
+    "clients": 128,
+    "attempted_writes": 1152,
+    "committed_writes": 768,
+    "rolled_back_writes": 384,
+    "stale_tokens_rejected": 32,
+    "cross_run_leaks": 0,
+    "oversized_paths_rejected": 32,
+    "elapsed_workload_seconds": 15.294
+  },
+  "adapter": {
+    "runs": 16,
+    "clients": 128,
+    "attempted_writes": 1152,
+    "committed_writes": 768,
+    "rolled_back_writes": 384,
+    "stale_tokens_rejected": 32,
+    "cross_run_leaks": 0,
+    "oversized_paths_rejected": 32,
+    "elapsed_workload_seconds": 10.405
+  }
+}

@@ -23,6 +23,7 @@ jobs:
           uv run --python 3.12 python "$GITHUB_WORKSPACE/integrations/doubleagent/test_safety.py"
           uv run --python 3.12 python "$GITHUB_WORKSPACE/integrations/doubleagent/test_concurrency.py"
           uv run --python 3.12 python "$GITHUB_WORKSPACE/integrations/doubleagent/test_http_reliability.py"
+          uv run --python 3.12 python "$GITHUB_WORKSPACE/integrations/doubleagent/live_stress.py" --runs 8 --workers 8 --rounds 6
       - name: HTTP benchmark
         run: |
           cd "$RUNNER_TEMP/doubleagent/services/github"

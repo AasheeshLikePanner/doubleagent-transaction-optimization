@@ -63,3 +63,11 @@ uv run --python 3.12 python "$ADAPTER/concurrency_diagnosis.py" --issues 1000 --
 ```
 
 The independent engine benchmarks in `bench/` are separate research. Other historical DoubleAgent artifacts are not measurements of this adapter revision.
+
+## Independent local multi-run stress
+
+`bench/doubleagent_live_stress_local.json` records a fresh test of the pinned upstream service on Linux x86-64, Python 3.13.5. Same configuration for both columns (backlog 256), 16 independent runs, 8 workers per run, 9 writes per worker. The 1,152 attempted writes include 384 intentional post-mutation failures; successful writes are verified with fresh GETs and final paginated state. All 32 stale-token requests after reset/reseed were rejected. No cross-run leaks observed. Worker phase: 15.294s stock, 10.405s adapter; excludes seed, final verification and cleanup. This is a single correctness stress run, not a statistically robust throughput benchmark.
+
+```bash
+uv run --python 3.12 python "$ADAPTER/live_stress.py" --runs 16 --workers 8 --rounds 9
+```
