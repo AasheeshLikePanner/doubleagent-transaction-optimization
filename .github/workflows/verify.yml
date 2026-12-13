@@ -1,7 +1,7 @@
 name: Verify DoubleAgent integration
 on:
   push:
-    branches: [main, fix/transaction-safety]
+    branches: [main, fix/transaction-safety, fix/concurrency-review]
   workflow_dispatch:
 permissions:
   contents: read
@@ -21,6 +21,7 @@ jobs:
         run: |
           cd "$RUNNER_TEMP/doubleagent/services/github"
           uv run --python 3.12 python "$GITHUB_WORKSPACE/integrations/doubleagent/test_safety.py"
+          uv run --python 3.12 python "$GITHUB_WORKSPACE/integrations/doubleagent/test_concurrency.py"
       - name: HTTP benchmark
         run: |
           cd "$RUNNER_TEMP/doubleagent/services/github"

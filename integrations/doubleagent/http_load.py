@@ -27,7 +27,7 @@ from __future__ import annotations
 
 import argparse
 import json
-import statistics
+from concurrent.futures import ThreadPoolExecutor
 import sys
 import tempfile
 import threading
@@ -173,11 +173,10 @@ def run_workload(base_url, token, control, repo, issues_path, mix, concurrency, 
                 statuses[key] = statuses.get(key, 0) + value
 
     started = time.perf_counter()
-    threads = [threading.Thread(target=worker, args=(i,)) for i in range(concurrency)]
-    for t in threads:
-        t.start()
-    for t in threads:
-        t.join()
+    with ThreadPoolExecutor(max_workers=concurrency) as pool:
+        futures = [pool.submit(worker, i) for i in range(concurrency)]
+        for future in futures:
+            future.result()
     elapsed = time.perf_counter() - started
 
     reset_status, _, _ = http("POST", f"{base_url}/_doubleagent/reset", {"run_id": run_id}, {CONTROL_HEADER: control})
@@ -185,6 +184,8 @@ def run_workload(base_url, token, control, repo, issues_path, mix, concurrency, 
         raise RuntimeError(f"reset failed: {reset_status}")
 
     total = len(latencies)
+    if total == 0 or total != sum(statuses.values()):
+        raise RuntimeError("empty or inconsistent workload accounting")
     errors = sum(v for k, v in statuses.items() if not 200 <= k < 300)
     return {
         "concurrency": concurrency,

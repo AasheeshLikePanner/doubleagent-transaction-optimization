@@ -7,6 +7,8 @@ JSON-tree clone preserves stock deepcopy semantics by falling back for other sha
 from __future__ import annotations
 
 import copy
+from contextvars import ContextVar
+import re
 from functools import lru_cache
 import json
 from pathlib import Path
@@ -134,6 +136,9 @@ def classify_read_only(method: str, path: str, query: dict | None = None,
     """Classify only the actual audited REST surface; no POST exception."""
     if method != "GET" or not revision_verified():
         return False
+    # Upstream selects the Git transport surface before stripping /api/v3.
+    if re.match(r"^/[^/]+/[^/]+\.git/", path):
+        return False
     if (headers or {}).get("x-original-host") not in (None, "api.github.com"):
         return False
     if (query or {}).get("service"):
@@ -145,45 +150,51 @@ def classify_read_only(method: str, path: str, query: dict | None = None,
 is_read_only = classify_read_only
 
 
-class SnapshotSkippingStoreMixin:
-    """Use stock dispatch for everything except the reviewed GET fast path."""
-
-    def dispatch(self, run, request):
-        from doubleagent_sdk import BadRequest, Gap, Reply
-
-        if request.body or not classify_read_only(
-            request.method, request.path, request.query, request.headers
-        ):
-            return super().dispatch(run, request)
-
-        with run.lock:
-            if run.closed:
-                return Reply(401, {"message": "run credential required"})
-            try:
-                try:
-                    reply = self.service.handle(run, request)
-                except (Gap, BadRequest) as exc:
-                    return copy.deepcopy(self.service.error(exc, request))
-                self.service.ok(run, reply)
-                reply = self.service.response(reply, request, run.base_url)
-                if not isinstance(reply.data, bytes):
-                    json.dumps(reply.data)
-                return reply
-            except Exception:
-                return Reply(500, {"message": "DoubleAgent internal error"})
+# The decision belongs to one dispatch, not the shared service or run object.
+_pending_read = ContextVar("doubleagent_pending_read", default=None)
+_READ_ONLY = object()
 
 
-class FastSnapshotMixin:
-    """Optimise the world clone, but always capture refs for snapshotted requests.
-
-    Upstream initialises route/write state inside handle(), AFTER snapshot().
-    Reading that state here would classify the previous request. REST operations
-    can also move refs, not only Git pushes, so retain stock ref capture.
-    """
+class SnapshotPolicyMixin:
+    """Skip only the next snapshot requested by stock dispatch for this run."""
 
     def snapshot(self, run):
+        pending = _pending_read.get()
+        if pending is not None and pending[0] is self and pending[1] is run:
+            _pending_read.set(None)
+            return _READ_ONLY
+        return self._full_snapshot(run)
+
+    def _full_snapshot(self, run):
+        return super().snapshot(run)
+
+    def restore(self, run, snapshot):
+        if snapshot is not _READ_ONLY:
+            return super().restore(run, snapshot)
+
+
+class SnapshotSkippingStoreMixin:
+    """Choose a snapshot policy; leave locking and errors to upstream dispatch."""
+
+    def dispatch(self, run, request):
+        eligible = (
+            isinstance(self.service, SnapshotPolicyMixin)
+            and not request.body
+            and classify_read_only(request.method, request.path, request.query, request.headers)
+        )
+        token = _pending_read.set((self.service, run) if eligible else None)
+        try:
+            return super().dispatch(run, request)
+        finally:
+            _pending_read.reset(token)
+
+
+class FastSnapshotMixin(SnapshotPolicyMixin):
+    """Clone the world, retaining all stock Git reference capture."""
+
+    def _full_snapshot(self, run):
         if not revision_verified():
-            return super().snapshot(run)
+            return super()._full_snapshot(run)
         from doubleagent.github import git
 
         state = run.github
@@ -200,8 +211,8 @@ def build_components(*, skip_reads=True, fast_clone=True, selective_refs=False,
     from doubleagent.github.service import GitHub
     from doubleagent_sdk import Store
 
-    service_cls = (type("OptimisedGitHub", (FastSnapshotMixin, GitHub), {})
-                   if fast_clone else GitHub)
+    policy = FastSnapshotMixin if fast_clone else SnapshotPolicyMixin if skip_reads else None
+    service_cls = type("OptimisedGitHub", (policy, GitHub), {}) if policy else GitHub
     store_cls = (type("OptimisedStore", (SnapshotSkippingStoreMixin, Store), {})
                  if skip_reads else Store)
     return service_cls, store_cls
