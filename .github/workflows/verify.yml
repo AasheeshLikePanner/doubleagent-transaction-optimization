@@ -1,0 +1,42 @@
+name: Verify DoubleAgent integration
+on:
+  push:
+    branches: [main, fix/transaction-safety]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Fetch pinned upstream
+        run: |
+          git init "$RUNNER_TEMP/doubleagent"
+          git -C "$RUNNER_TEMP/doubleagent" remote add origin https://github.com/islo-labs/doubleagent.git
+          git -C "$RUNNER_TEMP/doubleagent" fetch --depth=1 origin c507d72b3ad07a1ac53881c129f16397108731b7
+          git -C "$RUNNER_TEMP/doubleagent" checkout --detach FETCH_HEAD
+      - name: Integration tests
+        run: |
+          cd "$RUNNER_TEMP/doubleagent/services/github"
+          uv run --python 3.12 python "$GITHUB_WORKSPACE/integrations/doubleagent/test_safety.py"
+      - name: HTTP smoke benchmark
+        run: |
+          cd "$RUNNER_TEMP/doubleagent/services/github"
+          uv run --python 3.12 python "$GITHUB_WORKSPACE/integrations/doubleagent/http_load.py" --issues 1000 --mixes read,write --concurrency 1 --seconds 3 --json "$RUNNER_TEMP/http.json"
+          python -c 'import json,sys; d=json.load(open(sys.argv[1])); assert all(not r[k]["errors"] for r in d["results"] for k in ("stock","adapter")); print(json.dumps(d, indent=2))' "$RUNNER_TEMP/http.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: http-results
+          path: ${{ runner.temp }}/http.json
+  node:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm test
+      - run: npm run test:stress
