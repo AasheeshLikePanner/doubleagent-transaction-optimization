@@ -7,8 +7,8 @@
         "fast_clone": false,
         "selective_refs": false
       },
-      "readMs": 12.4433,
-      "writeMs": 10.0722,
+      "readMs": 9.6166,
+      "writeMs": 7.6999,
       "readClassifiedRO": true,
       "readSpeedupVsStock": 1,
       "writeSpeedupVsStock": 1
@@ -20,11 +20,11 @@
         "fast_clone": false,
         "selective_refs": false
       },
-      "readMs": 4.724,
-      "writeMs": 10.2786,
+      "readMs": 3.5332,
+      "writeMs": 7.6662,
       "readClassifiedRO": true,
-      "readSpeedupVsStock": 2.63,
-      "writeSpeedupVsStock": 0.98
+      "readSpeedupVsStock": 2.72,
+      "writeSpeedupVsStock": 1
     },
     {
       "config": "fast-clone",
@@ -33,8 +33,8 @@
         "fast_clone": true,
         "selective_refs": false
       },
-      "readMs": 9.8719,
-      "writeMs": 7.4122,
+      "readMs": 7.6149,
+      "writeMs": 5.6728,
       "readClassifiedRO": true,
       "readSpeedupVsStock": 1.26,
       "writeSpeedupVsStock": 1.36
@@ -46,11 +46,11 @@
         "fast_clone": true,
         "selective_refs": false
       },
-      "readMs": 4.788,
-      "writeMs": 7.5853,
+      "readMs": 3.597,
+      "writeMs": 5.619,
       "readClassifiedRO": true,
-      "readSpeedupVsStock": 2.6,
-      "writeSpeedupVsStock": 1.33
+      "readSpeedupVsStock": 2.67,
+      "writeSpeedupVsStock": 1.37
     }
   ],
   "note": "in-process store.dispatch cost, not HTTP latency"

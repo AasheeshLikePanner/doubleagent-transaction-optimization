@@ -1,28 +1,16 @@
 # Results
 
-The safety-corrected DoubleAgent adapter is evaluated independently of the Node engine.
-
 | Workload | Stock req/s | Adapter req/s | Throughput | p50 stock → adapter |
 |---|---:|---:|---:|---:|
-| Reads | 78.9 | 257.4 | 3.26× | 13.65 → 5.23 ms |
-| Writes | 105.3 | 153.4 | 1.46× | 9.05 → 6.15 ms |
-| 95/5 read/write | 70.9 | 173.6 | 2.45× | 13.82 → 5.52 ms |
-| 80/20 read/write | 74.4 | 175.1 | 2.35× | 13.80 → 5.37 ms |
+| Reads | 92.8 | 328.8 | 3.54× | 11.62 → 4.07 ms |
+| Writes | 121.5 | 195.1 | 1.61× | 7.97 → 4.81 ms |
+| 95/5 read/write | 81.5 | 226.3 | 2.78× | 12.04 → 4.17 ms |
+| 80/20 read/write | 91.3 | 225.0 | 2.46× | 11.13 → 4.08 ms |
 
-Source: [Linux CI run 49161538888](https://github.com/AasheeshLikePanner/doubleagent-transaction-optimization/actions/runs/49161538888). All single-client cells observed zero errors. See BENCHMARKS.md for methodology, ablation, diagnostic concurrency and raw artifacts.
+[Linux CI run 49162692493](https://github.com/AasheeshLikePanner/doubleagent-transaction-optimization/actions/runs/49162692493) passed the integration tests, live HTTP suite, benchmarks, all 46 Node tests and 100,000 independent engine differential trials.
 
-## Verification
+The adapter retains stock transaction dispatch and selects a request-local snapshot policy. All non-reviewed operations retain stock Git ref capture. The live reliability suite compares behavior with stock after actual delayed replies, transport loss, concurrent successful and failed mutations and reset races. See BENCHMARKS.md for raw artifacts and conditions.
 
-51 integration checks, 46 Node tests and 100,000 engine differential trials passed. The integration tests exercise upstream REST ref creation/deletion with response-stage failure and independent physical-ref comparison, rollback, classification, clone fidelity, isolation and response comparison.
+The previous broad read classification and selective-ref optimization were unsafe and withdrawn; their performance figures are historical. The Node engine is independent and did not produce these results.
 
-## What was rejected
-
-The old broad method/query classification and selective Git ref capture were unsound. The older headline numbers (226×, 7.95×, 3.49× and 33×) are retracted as claims about the current implementation. The four-route fast path and full Git ref rollback are the intended behavior now.
-
-The earlier proposal to use the Node engine for DoubleAgent branching was not adopted; upstream mutates its world in place. The isolated execution engine remains an independent experiment.
-
-## Remaining limits
-
-The per-run lock, seed cost, upstream loose Git object handling and full snapshot cost on non-reviewed routes remain. The current evidence is short, local synthetic-fixture traffic; exhaustive handler-input fuzzing and production measurements are not claimed.
-
-Previous experimental results are available [in Git history](https://github.com/AasheeshLikePanner/doubleagent-transaction-optimization/tree/640f1f3c1aa765ab2ae091458acd7543bba8bcb4).
+Remaining limitations: narrow read route set, existing seed and lock costs, short local benchmark duration, no exhaustive handler-input fuzzing, no new ordering or exactly-once guarantee. The adapter preserves tested stock semantics; these experiments are not a production correctness proof.

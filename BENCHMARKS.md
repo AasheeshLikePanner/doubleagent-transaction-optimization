@@ -1,50 +1,65 @@
 # Benchmark notes
 
-The current DoubleAgent results were produced by [CI run 49161538888](https://github.com/AasheeshLikePanner/doubleagent-transaction-optimization/actions/runs/49161538888), commit `f7ec4579c1243912a36267754964ebaba180dc51`, upstream `c507d72b3ad07a1ac53881c129f16397108731b7`, Linux x86-64, Python 3.12.16. The JSON files are the values printed by that job. Historical experiments are retained in [the previous commit](https://github.com/AasheeshLikePanner/doubleagent-transaction-optimization/tree/640f1f3c1aa765ab2ae091458acd7543bba8bcb4); they must not be combined with these results.
+Current results: [Linux CI run 49162692493](https://github.com/AasheeshLikePanner/doubleagent-transaction-optimization/actions/runs/49162692493), code `09960bf109c2c2d78fa2523bd1165d10d0a18658`, upstream `c507d72b3ad07a1ac53881c129f16397108731b7`. Python 3.12.16, Linux x86-64. Raw JSON below is extracted from that run's logs. Historical larger speedups from the previous, less conservative design are not current claims.
 
 ## HTTP
 
-`bench/doubleagent_http.json`: five-second closed-loop cells, one client, 1,000 added issues, identical Git-backed fixture. Reads are issue lists and individual issues; writes PATCH an existing issue, not a growing dataset. Both servers use the same workload. A request counts as successful only if its response status and expected payload checks pass. All cells observed zero errors.
+`bench/doubleagent_http.json`: five-second closed-loop cells, one client, 1,000 added issues, identical Git-backed fixture. Reads are issue lists and individual issues; writes PATCH an existing issue so world size remains fixed. A successful response requires a 2xx status and expected payload checks. All cells observed zero errors.
 
 | Workload | Stock req/s | Adapter req/s | Throughput | p50 stock → adapter |
 |---|---:|---:|---:|---:|
-| Reads | 78.9 | 257.4 | 3.26× | 13.65 → 5.23 ms |
-| Writes | 105.3 | 153.4 | 1.46× | 9.05 → 6.15 ms |
-| 95/5 read/write | 70.9 | 173.6 | 2.45× | 13.82 → 5.52 ms |
-| 80/20 read/write | 74.4 | 175.1 | 2.35× | 13.80 → 5.37 ms |
+| Reads | 92.8 | 328.8 | 3.54× | 11.62 → 4.07 ms |
+| Writes | 121.5 | 195.1 | 1.61× | 7.97 → 4.81 ms |
+| 95/5 read/write | 81.5 | 226.3 | 2.78× | 12.04 → 4.17 ms |
+| 80/20 read/write | 91.3 | 225.0 | 2.46× | 11.13 → 4.08 ms |
 
 | Workload | p99 stock (ms) | p99 adapter (ms) |
 |---|---:|---:|
-| read | 21.316 | 6.273 |
-| write | 16.318 | 13.990 |
-| 95/5 | 21.634 | 8.320 |
-| 80/20 | 21.382 | 12.300 |
+| read | 17.127 | 4.588 |
+| write | 13.441 | 12.059 |
+| 95/5 | 17.849 | 6.755 |
+| 80/20 | 17.236 | 10.425 |
 
-These are short single-run samples, not confidence intervals or production guarantees.
+These are short single-run measurements, not confidence intervals or production guarantees. A preceding independent run of the same snapshot policy measured 3.11× reads and 1.37× writes ([run 49162422034](https://github.com/AasheeshLikePanner/doubleagent-transaction-optimization/actions/runs/49162422034)).
 
 ## Ablation
 
-`integrations/doubleagent/ablation.json`: median in-process dispatch latency, 80 iterations. Each isolated configuration changes one mechanism from stock; "all" combines both. Selective ref capture has been withdrawn.
+`integrations/doubleagent/ablation.json`: median in-process dispatch latency over 80 iterations. Each isolated configuration differs from stock by one optimization; "all" combines both.
 
 | Configuration | Read median (ms) | Write median (ms) |
 |---|---:|---:|
-| stock | 12.443 | 10.072 |
-| skip-reads | 4.724 | 10.279 |
-| fast-clone | 9.872 | 7.412 |
-| all | 4.788 | 7.585 |
+| stock | 9.617 | 7.700 |
+| skip-reads | 3.533 | 7.666 |
+| fast-clone | 7.615 | 5.673 |
+| all | 3.597 | 5.619 |
 
-## Concurrent read diagnostic
+## Concurrent reads
 
-`bench/doubleagent_concurrency_diagnosis.json`: two-second closed-loop cells against one seeded run per server. Same server settings for each pair. Backlog 256 in the table below; default and HTTP/1.1 cells remain in the raw file.
+`bench/doubleagent_concurrency_diagnosis.json`: two-second closed-loop cells, one run per server, identical server settings for each pair. Backlog 256 in the table; the default and HTTP/1.1 diagnostic configurations remain in the raw file.
 
 | Concurrent clients | Stock req/s | Adapter req/s | Ratio |
 |---:|---:|---:|---:|
-| 8 | 70.1 | 176.8 | 2.52× |
-| 32 | 68.4 | 175.6 | 2.57× |
-| 64 | 67.4 | 175.4 | 2.60× |
+| 8 | 88.9 | 232.1 | 2.61× |
+| 32 | 88.6 | 224.3 | 2.53× |
+| 64 | 86.7 | 232.1 | 2.68× |
 
-All diagnostic cells observed zero failures. The previous macOS connection-error finding did not reproduce on this Linux runner. No claim of a 33× critical-section reduction is made. The per-run lock is unchanged.
+All 18 diagnostic cells observed zero failures. The earlier macOS backlog failure was not reproduced on this Linux runner. The run lock still serializes same-run requests. The diagnostic is not evidence of parallel execution or sustained production throughput.
 
-## Reproduction
+## Live HTTP reliability
 
-See README.md. Independent engine benchmarks under bench/ are separate research, not measurements of DoubleAgent. Some older raw JSON files in that directory predate the safety correction and are historical; the three named artifacts above are the current DoubleAgent evidence.
+`bench/doubleagent_http_reliability.json` is the actual output from `test_http_reliability.py` against both stock and adapter. It includes a deliberately delayed response that arrives after a subsequent write, rollback after a mutation, a lost response after commit, retry behavior, eight concurrent workers, sibling isolation, reset races and stale credentials. The harness gates response delivery and injects exceptions but executes the upstream HTTP server, handlers and state operations. It verifies state through fresh HTTP reads.
+
+## Reproduce
+
+Run the setup in README.md, then from the same upstream service directory:
+
+```bash
+uv run --python 3.12 python "$ADAPTER/test_safety.py"
+uv run --python 3.12 python "$ADAPTER/test_concurrency.py"
+uv run --python 3.12 python "$ADAPTER/test_http_reliability.py"
+uv run --python 3.12 python "$ADAPTER/http_load.py" --issues 1000 --mixes read,write,95/5,80/20 --concurrency 1 --seconds 5 --json /tmp/da-http.json
+uv run --python 3.12 python "$ADAPTER/ablation.py" --json /tmp/da-ablation.json
+uv run --python 3.12 python "$ADAPTER/concurrency_diagnosis.py" --issues 1000 --concurrency 8,32,64 --seconds 2 --json /tmp/da-concurrency.json
+```
+
+The independent engine benchmarks in `bench/` are separate research. Other historical DoubleAgent artifacts are not measurements of this adapter revision.

@@ -184,7 +184,7 @@ artifacts run directly. Nothing measured is CPU-bound beyond the store, which is
 
 ## Provenance
 
-The DoubleAgent workstream was narrowed after source review. Only four reviewed GET routes skip snapshots, full Git ref capture is retained, and the current results are in BENCHMARKS.md. The rest of this document describes the independent Node engine.
+The DoubleAgent workstream was narrowed after source review. Only four reviewed GET routes skip snapshots through a request-local policy; stock dispatch and full Git ref capture are retained. Current results are in BENCHMARKS.md. The rest of this document describes the independent Node engine.
 
 Two independent workstreams, deliberately separated. Neither depends on the other.
 

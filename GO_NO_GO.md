@@ -1,9 +1,7 @@
-# GO / NO-GO
+# Decision
 
-**GO for a narrowly scoped DoubleAgent performance proposal.** The independently tested adapter improves real local read throughput 3.26× and mixed workloads 2.35–2.45× in the measured fixture. Write throughput improved 1.46×. It retains stock ref snapshots and uses a four-route reviewed read fast path. See RESULTS.md and BENCHMARKS.md.
+GO for a narrowly scoped DoubleAgent performance proposal: 3.54× read throughput, 1.61× writes and 2.46–2.78× mixed traffic in the latest local HTTP comparison. The live reliability suite passes against stock and adapter.
 
-**NO-GO for the earlier broad read-only and selective-ref design.** Its safety assumptions failed source review. Earlier larger numbers are superseded.
+NO-GO for claims of production readiness, universal correctness, exactly-once retries, or parallel execution within one run. The old broad route classification and selective ref capture remain withdrawn.
 
-**NO-GO for claims of production readiness or parallel execution within a run.** The pinned code, short local benchmarks and regression suite provide evidence suitable for review, not universal correctness. A maintainer must review the fast-path invariants before adoption.
-
-The independent engine and e2e experiments are separate; e2e remains a rejected target for this contribution. No upstream PR has been opened.
+The Node engine and e2e experiments are separate. No upstream PR has been opened. See README.md, BENCHMARKS.md and SAFETY.md.

@@ -1,13 +1,11 @@
 # Integration proposal
 
-This is independently authored adapter code for review against pinned upstream `c507d72b3ad07a1ac53881c129f16397108731b7`. No upstream files are modified and no PR is open.
+Independent adapter for upstream `c507d72b3ad07a1ac53881c129f16397108731b7`. No upstream file is changed.
 
-Two separable changes:
-1. Avoid rollback snapshots for four reviewed REST GET handlers, retaining stock dispatch for everything else.
-2. Clone ordinary unaliased JSON trees with a conservative deepcopy fallback. Always capture all Git refs on snapshotted requests.
+Two separable optimizations:
+- Carry a request-local snapshot policy into the stock transaction for four reviewed GET routes.
+- Use an ordinary JSON-tree clone with conservative deepcopy fallback; retain full Git ref capture.
 
-The old selective-ref optimization has been removed: upstream sets route/write state after the snapshot, and REST handlers can also move refs. POST requests never skip snapshots.
+The adapter no longer implements transaction execution itself. The original broad read classification and selective Git ref capture were withdrawn after review. Upstream dispatch, rollback and lock ownership remain intact.
 
-The real-service tests, raw HTTP benchmark and isolated ablation are linked from README.md. The independent Node engine is not required by this proposal.
-
-Further review should focus on the exact read-handler invariants and whether a small upstream hook can express them without duplicating the transaction fast path. No production-readiness claim. License and attribution: THIRD_PARTY_NOTICES.md.
+Review the exact handler invariants and the snapshot hook in service.py. Tests and raw performance evidence are linked in README.md; limitations are in SAFETY.md. The separate Node engine is not part of this proposal.

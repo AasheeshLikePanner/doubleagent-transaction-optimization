@@ -1,0 +1,24 @@
+{
+  "stock": {
+    "late_reply": true,
+    "post_mutation_rollback": true,
+    "lost_response_commit": true,
+    "retry_duplicates_as_stock": true,
+    "concurrent_committed_writes": 32,
+    "concurrent_rejected_writes": 16,
+    "sibling_isolation": true,
+    "reset_race": true,
+    "stale_token_rejected": true
+  },
+  "adapter": {
+    "late_reply": true,
+    "post_mutation_rollback": true,
+    "lost_response_commit": true,
+    "retry_duplicates_as_stock": true,
+    "concurrent_committed_writes": 32,
+    "concurrent_rejected_writes": 16,
+    "sibling_isolation": true,
+    "reset_race": true,
+    "stale_token_rejected": true
+  }
+}
