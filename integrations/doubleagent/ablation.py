@@ -5,9 +5,8 @@ network latency. Each configuration changes exactly one thing:
 
     stock            GitHub + SDKStore                          (baseline)
     skip-reads       + no snapshot on verified read-only routes
-    fast-clone       + specialised world clone (refs still captured on every write)
-    selective-refs   + capture git refs only when a request can move one
-    all              all three (the shipped adapter)
+    fast-clone       + specialised world clone (all refs still captured)
+    all              both changes (the shipped adapter)
 
 If one optimisation dominated, the others would be unjustified. This shows how much each
 contributes on a 1 000-issue, git-backed world.
@@ -59,8 +58,7 @@ def main():
             ("stock", dict(skip_reads=False, fast_clone=False, selective_refs=False), GitHub, SDKStore),
             ("skip-reads", dict(skip_reads=True, fast_clone=False, selective_refs=False), None, None),
             ("fast-clone", dict(skip_reads=False, fast_clone=True, selective_refs=False), None, None),
-            ("selective-refs", dict(skip_reads=False, fast_clone=False, selective_refs=True), None, None),
-            ("all", dict(skip_reads=True, fast_clone=True, selective_refs=True), None, None),
+            ("all", dict(skip_reads=True, fast_clone=True, selective_refs=False), None, None),
         ]
 
         for label, flags, svc, sto in configs:
@@ -71,10 +69,14 @@ def main():
             read_samples, write_samples = [], []
             for i in range(80):
                 start = time.perf_counter()
-                store.dispatch(run, ask("GET", issues))
+                reply = store.dispatch(run, ask("GET", issues))
+                if reply.status != 200:
+                    raise RuntimeError(f"{label}: read failed with {reply.status}")
                 read_samples.append((time.perf_counter() - start) * 1000)
                 start = time.perf_counter()
-                store.dispatch(run, ask("POST", issues, {"title": f"w{i}"}))
+                reply = store.dispatch(run, ask("POST", issues, {"title": f"w{i}"}))
+                if reply.status != 201:
+                    raise RuntimeError(f"{label}: write failed with {reply.status}")
                 write_samples.append((time.perf_counter() - start) * 1000)
             out["configs"].append(
                 {
@@ -93,7 +95,12 @@ def main():
             entry["readSpeedupVsStock"] = round(stock["readMs"] / entry["readMs"], 2) if entry["readMs"] else None
             entry["writeSpeedupVsStock"] = round(stock["writeMs"] / entry["writeMs"], 2) if entry["writeMs"] else None
 
-    (HERE / "ablation.json").write_text(json.dumps(out, indent=2))
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--json", default=None)
+    args = parser.parse_args()
+    if args.json:
+        Path(args.json).write_text(json.dumps(out, indent=2))
     print("\n" + json.dumps(out["configs"], indent=2))
     return 0
 
