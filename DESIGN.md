@@ -36,4 +36,4 @@ The four routes are repository metadata, issue list, individual issue and label 
 
 This removes snapshot work, not the run lock or seed cost. It does not change retry semantics, guarantee exactly-once writes, or make one run execute transactions in parallel.
 
-The independent Node execution-reuse engine is outside this integration. Its [original design notes](https://github.com/AasheeshLikePanner/doubleagent-transaction-optimization/blob/e5dcaa2ee1d8fcca40d3d724db6d2782413e4ab4/DESIGN.md) remain in Git history.
+Earlier broad GET classification and selective Git ref capture were withdrawn after safety review. The [original experiments](https://github.com/AasheeshLikePanner/doubleagent-transaction-optimization/tree/c89ed0b3d0118461dbcd5e8e1c1cd1498a870589) remain in Git history; they are not part of this adapter.

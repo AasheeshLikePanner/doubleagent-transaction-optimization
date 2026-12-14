@@ -11,6 +11,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
+      - name: Check documented results
+        run: python3 integrations/doubleagent/check_docs.py
       - name: Fetch pinned upstream
         run: |
           git init "$RUNNER_TEMP/doubleagent"
@@ -42,13 +44,3 @@ jobs:
             ${{ runner.temp }}/http.json
             ${{ runner.temp }}/ablation.json
             ${{ runner.temp }}/concurrency.json
-  node:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-      - run: npm ci
-      - run: npm test
-      - run: npm run test:stress

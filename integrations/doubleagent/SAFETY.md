@@ -24,7 +24,7 @@ Every Git-backed repository's refs are captured. The world clone handles exact d
 - Socket closed after commit; retry behavior compared with stock.
 - Reset during an active write and rejection of stale run tokens, including after a new run is seeded.
 
-[CI evidence](https://github.com/AasheeshLikePanner/doubleagent-transaction-optimization/actions/runs/49162692493) includes 51 integration checks, five concurrent dispatch scenarios and a real HTTP suite for both implementations.
+[CI evidence](https://github.com/AasheeshLikePanner/doubleagent-transaction-optimization/actions/runs/49166516433) includes 51 integration checks, five concurrent dispatch scenarios and a real HTTP suite for both implementations.
 
 A response can arrive late and contain an earlier valid state. A transport failure after commit does not undo it. Retrying a non-idempotent POST may duplicate an effect. This is unchanged upstream behavior, not an ordering or exactly-once guarantee.
 

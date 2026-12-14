@@ -4,7 +4,7 @@ from pathlib import Path
 
 root = Path(__file__).resolve().parents[2]
 data = json.loads((root / "bench/doubleagent_http.json").read_text())
-for name in ("README.md", "BENCHMARKS.md", "RESULTS.md"):
+for name in ("README.md", "BENCHMARKS.md"):
     doc = (root / name).read_text()
     for row in data["results"]:
         label = {"read": "Reads", "write": "Writes"}.get(row["mix"], row["mix"] + " read/write")

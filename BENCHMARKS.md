@@ -62,7 +62,7 @@ uv run --python 3.12 python "$ADAPTER/ablation.py" --json /tmp/da-ablation.json
 uv run --python 3.12 python "$ADAPTER/concurrency_diagnosis.py" --issues 1000 --concurrency 8,32,64 --seconds 2 --json /tmp/da-concurrency.json
 ```
 
-The independent engine benchmarks in `bench/` and older DoubleAgent artifacts are historical, not measurements of this adapter revision.
+Older experimental measurements are retained in Git history, not in the current benchmark directory.
 
 ## Independent local multi-run stress
 
@@ -72,4 +72,4 @@ The independent engine benchmarks in `bench/` and older DoubleAgent artifacts ar
 uv run --python 3.12 python "$ADAPTER/live_stress.py" --runs 16 --workers 8 --rounds 9
 ```
 
-Latest code verification: [CI run 49166516433](https://github.com/AasheeshLikePanner/doubleagent-transaction-optimization/actions/runs/49166516433), commit `e5dcaa2ee1d8fcca40d3d724db6d2782413e4ab4`; integration and Node jobs passed. The tables above retain the original benchmark run rather than mixing measurements from different runs.
+Latest code verification: [CI run 49166516433](https://github.com/AasheeshLikePanner/doubleagent-transaction-optimization/actions/runs/49166516433), commit `e5dcaa2ee1d8fcca40d3d724db6d2782413e4ab4`; integration job passed. The tables above retain the original benchmark run rather than mixing measurements from different runs.

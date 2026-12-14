@@ -1,22 +1,6 @@
-# dependencies
-node_modules/
-
-# generated Python environments and bytecode
 .venv/
 __pycache__/
 *.pyc
 .uv/
-
-# e2e runner output (generated per run)
-.e2e/
-
-# upstream e2e trace fixtures are not vendored (see THIRD_PARTY_NOTICES.md)
-fixtures/e2e/
-
-# benchmark noise from failed runs
 bench/*.err
-
-# agent planning scratch, not part of the published project
-BRANCHCHECK_SNIPER_SPEC.md
-
 .DS_Store

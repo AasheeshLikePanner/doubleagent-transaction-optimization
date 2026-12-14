@@ -53,4 +53,4 @@ uv run --python 3.12 python "$ADAPTER/live_stress.py" --runs 16 --workers 8 --ro
 uv run --python 3.12 python "$ADAPTER/http_load.py" --issues 1000 --mixes read,write,95/5,80/20 --concurrency 1 --seconds 5
 ```
 
-The Node engine is a separate experiment, not a dependency of this adapter. [License and upstream attribution](THIRD_PARTY_NOTICES.md).
+[License and upstream attribution](THIRD_PARTY_NOTICES.md).
