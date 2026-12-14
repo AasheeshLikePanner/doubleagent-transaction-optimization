@@ -1,6 +1,6 @@
 # Benchmark notes
 
-Current results: [Linux CI run 49162692493](https://github.com/AasheeshLikePanner/doubleagent-transaction-optimization/actions/runs/49162692493), code `09960bf109c2c2d78fa2523bd1165d10d0a18658`, upstream `c507d72b3ad07a1ac53881c129f16397108731b7`. Python 3.12.16, Linux x86-64. Raw JSON below is extracted from that run's logs. Historical larger speedups from the previous, less conservative design are not current claims.
+Retained benchmark: [Linux CI run 49162692493](https://github.com/AasheeshLikePanner/doubleagent-transaction-optimization/actions/runs/49162692493), code `09960bf109c2c2d78fa2523bd1165d10d0a18658`, upstream `c507d72b3ad07a1ac53881c129f16397108731b7`. Python 3.12.16, Linux x86-64. Raw JSON below is extracted from that run's logs. Historical larger speedups from the previous, less conservative design are not current claims.
 
 ## HTTP
 
@@ -62,7 +62,7 @@ uv run --python 3.12 python "$ADAPTER/ablation.py" --json /tmp/da-ablation.json
 uv run --python 3.12 python "$ADAPTER/concurrency_diagnosis.py" --issues 1000 --concurrency 8,32,64 --seconds 2 --json /tmp/da-concurrency.json
 ```
 
-The independent engine benchmarks in `bench/` are separate research. Other historical DoubleAgent artifacts are not measurements of this adapter revision.
+The independent engine benchmarks in `bench/` and older DoubleAgent artifacts are historical, not measurements of this adapter revision.
 
 ## Independent local multi-run stress
 
@@ -71,3 +71,5 @@ The independent engine benchmarks in `bench/` are separate research. Other histo
 ```bash
 uv run --python 3.12 python "$ADAPTER/live_stress.py" --runs 16 --workers 8 --rounds 9
 ```
+
+Latest code verification: [CI run 49166516433](https://github.com/AasheeshLikePanner/doubleagent-transaction-optimization/actions/runs/49166516433), commit `e5dcaa2ee1d8fcca40d3d724db6d2782413e4ab4`; integration and Node jobs passed. The tables above retain the original benchmark run rather than mixing measurements from different runs.

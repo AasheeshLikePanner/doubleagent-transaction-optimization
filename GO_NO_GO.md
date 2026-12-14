@@ -1,7 +1,9 @@
 # Decision
 
-GO for a narrowly scoped DoubleAgent performance proposal: 3.54× read throughput, 1.61× writes and 2.46–2.78× mixed traffic in the latest local HTTP comparison. The live reliability suite passes against stock and adapter.
+Keep the DoubleAgent adapter: the measured HTTP gains are 3.54× reads, 1.61× writes and 2.46–2.78× mixed traffic in the retained Linux CI benchmark. The live HTTP reliability tests pass against stock and adapter.
 
-NO-GO for claims of production readiness, universal correctness, exactly-once retries, or parallel execution within one run. The old broad route classification and selective ref capture remain withdrawn.
+Do not widen snapshot skipping without handler review. Keep full Git ref capture on writes. Do not claim production readiness, exactly-once retries, or parallel execution inside one run.
 
-The Node engine and e2e experiments are separate. No upstream PR has been opened. See README.md, BENCHMARKS.md and SAFETY.md.
+The independent Node engine and e2e experiments are not part of this contribution. No upstream PR has been opened.
+
+[Design](DESIGN.md) · [Benchmarks](BENCHMARKS.md) · [Safety](integrations/doubleagent/SAFETY.md)
